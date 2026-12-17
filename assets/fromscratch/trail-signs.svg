@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 200" role="img" aria-labelledby="t">
+  <title id="t">North American trail rating signs: green circle, blue square, black diamond and double black diamond</title>
+  <rect width="600" height="200" rx="16" fill="#ffffff"/>
+  <circle cx="90" cy="90" r="45" fill="#2a9d4b"/>
+  <rect x="200" y="45" width="90" height="90" fill="#1f5fbf"/>
+  <polygon points="390,40 440,90 390,140 340,90" fill="#111111"/>
+  <polygon points="490,50 525,90 490,130 455,90" fill="#111111"/>
+  <polygon points="552,50 587,90 552,130 517,90" fill="#111111"/>
+  <g font-family="Trebuchet MS, Arial, sans-serif" font-size="18" fill="#1d3557" text-anchor="middle">
+    <text x="90" y="180">Easiest</text>
+    <text x="245" y="180">Intermediate</text>
+    <text x="390" y="180">Advanced</text>
+    <text x="520" y="180">Expert</text>
+  </g>
+</svg>
