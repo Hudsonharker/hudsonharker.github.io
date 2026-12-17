@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Avalanche Run | Hudson Harker</title>
+<style>
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        min-height: 100vh;
+        background: linear-gradient(#14213d, #3d5a80);
+        color: #ffffff;
+        font-family: "Segoe UI", Helvetica, Arial, sans-serif;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+    /* Same navigation bar and footer as the rest of the site */
+    .topbar {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        padding: 0.75rem 1.5rem;
+        background-color: #14213d;
+    }
+    .topbar a { color: #ffffff; text-decoration: none; }
+    .topbar a:hover { color: #a8dadc; }
+    .brand { font-family: "Trebuchet MS", Arial, sans-serif; font-size: 1.25rem; font-weight: bold; }
+    .site-links { display: flex; gap: 1.25rem; margin: 0; padding: 0; list-style: none; }
+    .footer {
+        width: 100%;
+        margin-top: auto;
+        padding: 1.5rem 1rem;
+        text-align: center;
+        background-color: #14213d;
+        color: #c9dbea;
+    }
+    .footer p { margin: 0.3rem 0; }
+    .footer a { color: #ffffff; }
+    .footer a:hover { color: #a8dadc; }
+    h1 {
+        margin: 1rem 0 0.25rem;
+        font-family: "Trebuchet MS", Arial, sans-serif;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+    .sub { margin: 0 0 1rem; color: #a8dadc; }
+    .stage {
+        width: min(480px, 96vw);
+        aspect-ratio: 3 / 4;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        touch-action: none;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+    .controls {
+        display: none;
+        gap: 0.5rem;
+        margin-top: 0.75rem;
+        width: min(480px, 96vw);
+    }
+    .controls button {
+        flex: 1;
+        padding: 0.9rem 0;
+        font-size: 1.1rem;
+        font-weight: 700;
+        border: 0;
+        border-radius: 10px;
+        background: #a8dadc;
+        color: #14213d;
+    }
+    .help {
+        max-width: 480px;
+        margin: 1rem;
+        padding: 1rem 1.25rem;
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        line-height: 1.6;
+    }
+    .help h2 { margin: 0 0 0.5rem; font-size: 1.1rem; }
+    .help ul { margin: 0; padding-left: 1.2rem; }
+    kbd {
+        padding: 0 0.35rem;
+        border-radius: 4px;
+        background: #ffffff;
+        color: #14213d;
+        font-family: inherit;
+        font-size: 0.85rem;
+    }
+    @media (hover: none) { .controls { display: flex; } }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+    <a class="brand" href="index.html">Hudson Harker</a>
+    <ul class="site-links">
+        <li><a href="index.html">Résumé</a></li>
+        <li><a href="about.html">About</a></li>
+        <li><a href="fromscratch.html">Skiing</a></li>
+        <li><a href="skigame.html">Game</a></li>
+    </ul>
+</div>
+
+<h1>Avalanche Run</h1>
+<p class="sub">Outrun the slide. Huck the cliffs. Stomp the backflip.</p>
+
+<div class="stage"><canvas id="game" width="480" height="640" aria-label="Avalanche Run game"></canvas></div>
+
+<div class="controls">
+    <button id="btnLeft" aria-label="Steer left">&#9664;</button>
+    <button id="btnTuck" aria-label="Tuck for speed">TUCK</button>
+    <button id="btnFlip" aria-label="Backflip">FLIP</button>
+    <button id="btnRight" aria-label="Steer right">&#9654;</button>
+</div>
+
+<div class="help">
+    <h2>How to play</h2>
+    <ul>
+        <li><kbd>&larr;</kbd> <kbd>&rarr;</kbd> or <kbd>A</kbd> <kbd>D</kbd> carve left and right. Pointing straight downhill is fastest.</li>
+        <li>Hold <kbd>&darr;</kbd> / <kbd>S</kbd> to tuck for speed, <kbd>&uarr;</kbd> / <kbd>W</kbd> to brake.</li>
+        <li>Ski between the flags of a gate to score. Consecutive gates build a multiplier.</li>
+        <li>Hit a kicker (snow jump with orange stakes) to catch air and fly over everything. Grab hot cocoa for an extra life.</li>
+        <li>Ski off a <strong>cliff</strong> (look for the orange poles) for big air. Go in slow and you'll tumble.</li>
+        <li>In the air, press <kbd>Space</kbd> or <kbd>F</kbd> to <strong>backflip</strong>. Finish the rotation before you land: half a flip means landing on your head. Cliffs give enough air for a double.</li>
+        <li>Crashing costs a life <em>and</em> time. If the avalanche catches you, it's over.</li>
+        <li><kbd>P</kbd> pauses. <kbd>Space</kbd> starts or restarts.</li>
+    </ul>
+</div>
+
+<script>
+(() => {
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const W = 480, H = 640;
+
+    // Crisp rendering on high-DPI screens
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.scale(dpr, dpr);
+
+    const PLAYER_SCREEN_Y = 200;              // skier stays at this height on screen
+    const ANGLES = [-1.0, -0.5, 0, 0.5, 1.0]; // carving angles (radians from straight downhill)
+    const MAX_LIVES = 3;
+    const FLIP_TIME = 34;                     // frames for one full backflip
+    const MAX_TRACK = 320;                    // ski-track points to remember
+
+    let state = "menu";                       // menu | play | paused | over
+    let best = Number(localStorage.getItem("avalancheRunBest") || 0);
+    let player, objects, particles, popups, avalanche, spawnY, nextGateY, nextCliffY, tracks;
+    let score, bonus, streak, lives, gateColor, overReason, newBest, shake, time = 0;
+    const keys = {};
+
+    // ---------- Pre-drawn artwork (built once, reused every frame) ----------
+    function mulberry32(seed) {               // small seeded random, so sprites look natural but stable
+        return () => {
+            seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+            let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+            t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+            return ((t ^ t >>> 14) >>> 0) / 4294967296;
+        };
+    }
+
+    function makeCanvas(w, h) {
+        const c = document.createElement("canvas");
+        c.width = w * dpr; c.height = h * dpr;
+        const g = c.getContext("2d");
+        g.scale(dpr, dpr);
+        return [c, g];
+    }
+
+    // Snow surface tile: soft drifts, fine grain and a few sparkles
+    function makeSnowTile() {
+        const S = 256;
+        const [c, g] = makeCanvas(S, S);
+        const R = mulberry32(11);
+        g.fillStyle = "#f1f6fa";
+        g.fillRect(0, 0, S, S);
+        for (let i = 0; i < 34; i++) {
+            const x = R() * S, y = R() * S, r = 18 + R() * 46;
+            const dark = R() < 0.5;
+            for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {   // wrap so the tile is seamless
+                const rg = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+                rg.addColorStop(0, dark ? "rgba(196, 213, 230, 0.35)" : "rgba(255, 255, 255, 0.7)");
+                rg.addColorStop(1, "rgba(255, 255, 255, 0)");
+                g.fillStyle = rg;
+                g.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
+            }
+        }
+        for (let i = 0; i < 2200; i++) {
+            g.fillStyle = `rgba(150, 175, 200, ${R() * 0.28})`;
+            g.fillRect(R() * S, R() * S, 1, 1);
+        }
+        for (let i = 0; i < 110; i++) {
+            g.fillStyle = "rgba(255, 255, 255, 0.95)";
+            g.fillRect(R() * S, R() * S, 1.3, 1.3);
+        }
+        return c;
+    }
+
+    // Snow-covered spruce, base at (32, 94) in a 64x100 sprite
+    function makeTree(seed) {
+        const R = mulberry32(seed);
+        const [c, g] = makeCanvas(64, 100);
+        const cx = 32, base = 94;
+        const trunk = g.createLinearGradient(cx - 3, 0, cx + 3, 0);
+        trunk.addColorStop(0, "#6b4a33"); trunk.addColorStop(1, "#3a2618");
+        g.fillStyle = trunk;
+        g.fillRect(cx - 3, base - 14, 6, 14);
+
+        const layers = 9;
+        for (let i = 0; i < layers; i++) {
+            const t = i / (layers - 1);                 // 0 = bottom, 1 = top
+            const y = base - 10 - i * 8.4;              // lower edge of this layer
+            const top = y - 14;
+            const hw = 27 * (1 - t * 0.85) + R() * 3;   // half width
+            const grad = g.createLinearGradient(cx - hw, top, cx + hw, y);
+            grad.addColorStop(0, "#2f6d4a");
+            grad.addColorStop(0.55, "#1c4c34");
+            grad.addColorStop(1, "#0f2c1f");
+            g.fillStyle = grad;
+            g.beginPath();
+            g.moveTo(cx, top);
+            const steps = 6;
+            for (let k = 1; k <= steps; k++) {          // right edge, jagged needles
+                const f = k / steps;
+                g.lineTo(cx + hw * f + (R() - 0.5) * 3, top + (y - top) * f + (k % 2 ? -2.5 : 1) * R());
+            }
+            for (let k = steps; k >= -steps; k--) {     // drooping lower edge
+                const f = k / steps;
+                g.lineTo(cx + hw * f, y + (1 - Math.abs(f)) * 2 + R() * 2.5);
+            }
+            for (let k = steps; k >= 1; k--) {          // left edge back up
+                const f = k / steps;
+                g.lineTo(cx - hw * f + (R() - 0.5) * 3, top + (y - top) * f + (k % 2 ? -2.5 : 1) * R());
+            }
+            g.closePath();
+            g.fill();
+
+            // snow resting on the branches, heavier on the sunlit left side
+            const clumps = 4 + Math.floor(R() * 4);
+            for (let k = 0; k < clumps; k++) {
+                const f = 0.15 + R() * 0.8;
+                const side = R() < 0.65 ? -1 : 1;
+                const sx = cx + side * hw * f * 0.92;
+                const sy = top + (y - top) * f - 1.5;
+                const rx = 2.5 + R() * 4.5, ry = 1.4 + R() * 1.6;
+                const sg = g.createLinearGradient(0, sy - ry, 0, sy + ry);
+                sg.addColorStop(0, "#ffffff");
+                sg.addColorStop(1, side < 0 ? "#e3edf6" : "#c9d8e6");
+                g.fillStyle = sg;
+                g.beginPath();
+                g.ellipse(sx, sy, rx, ry, side * -0.35, 0, Math.PI * 2);
+                g.fill();
+            }
+        }
+        // snowy tip
+        g.fillStyle = "#ffffff";
+        g.beginPath();
+        g.ellipse(cx - 1, base - 10 - (layers - 1) * 8.4 - 14, 2.5, 2, 0, 0, Math.PI * 2);
+        g.fill();
+        return c;
+    }
+
+    // Granite boulder with a snow cap, centered at (24, 22) in a 48x34 sprite
+    function makeRock(seed) {
+        const R = mulberry32(seed);
+        const [c, g] = makeCanvas(48, 34);
+        const cx = 24, cy = 22;
+        const pts = [];
+        const n = 10;
+        for (let i = 0; i < n; i++) {
+            const a = (i / n) * Math.PI * 2;
+            const k = 0.78 + R() * 0.25;
+            pts.push([cx + Math.cos(a) * 19 * k, cy + Math.sin(a) * 10.5 * k]);
+        }
+        const path = () => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); };
+        const rg = g.createLinearGradient(cx - 18, cy - 10, cx + 18, cy + 10);
+        rg.addColorStop(0, "#a9b2bb"); rg.addColorStop(0.5, "#78828d"); rg.addColorStop(1, "#47505a");
+        g.fillStyle = rg; path(); g.fill();
+        g.save(); path(); g.clip();
+        g.strokeStyle = "rgba(40, 46, 54, 0.45)"; g.lineWidth = 1;
+        for (let i = 0; i < 3; i++) {
+            g.beginPath();
+            g.moveTo(cx - 14 + R() * 28, cy - 8 + R() * 4);
+            g.lineTo(cx - 14 + R() * 28, cy + 2 + R() * 8);
+            g.stroke();
+        }
+        const cap = g.createLinearGradient(0, cy - 12, 0, cy - 2);
+        cap.addColorStop(0, "#ffffff"); cap.addColorStop(1, "#dbe6f0");
+        g.fillStyle = cap;
+        g.beginPath();
+        g.ellipse(cx - 3, cy - 9, 17, 6.5, -0.08, 0, Math.PI * 2);
+        g.fill();
+        g.restore();
+        return c;
+    }
+
+    const snowTile = makeSnowTile();
+    const treeSprites = [101, 202, 303, 404, 505].map(makeTree);
+    const rockSprites = [7, 17, 27].map(makeRock);
+
+    const flakes = Array.from({ length: 80 }, (_, i) => ({
+        x: Math.random() * W, y: Math.random() * H,
+        r: i < 12 ? Math.random() * 2 + 2.5 : Math.random() * 1.6 + 0.5,   // a few big, close flakes
+        s: i < 12 ? Math.random() * 0.8 + 1.2 : Math.random() * 0.6 + 0.3
+    }));
+
+    function reset() {
+        player = {
+            x: W / 2, wy: 0, dir: 2, angle: 0, speed: 0, inv: 0, crash: 0,
+            air: 0, airMax: 1, airHeight: 0,   // jump state
+            flip: 0, flipsThisAir: 0, hints: 0 // backflip state
+        };
+        objects = [];
+        particles = [];
+        popups = [];
+        tracks = [];
+        avalanche = { wy: -420 };
+        spawnY = 300;
+        nextGateY = 700;
+        nextCliffY = 1600;
+        score = 0; bonus = 0; streak = 0; lives = MAX_LIVES;
+        gateColor = 0; shake = 0; time = 0; newBest = false;
+        fillWorld();
+    }
+
+    // ---------- World generation ----------
+    function rand(a, b) { return a + Math.random() * (b - a); }
+
+    function fillWorld() {
+        const limit = player.wy + H + 200;
+        while (spawnY < limit) {
+            if (spawnY >= nextGateY) {
+                const gap = Math.max(90, 140 - player.wy / 400);
+                const gx = rand(40, W - 40 - gap);
+                objects.push({ type: "gate", x: gx, x2: gx + gap, y: spawnY, color: gateColor, done: false });
+                gateColor = 1 - gateColor;
+                nextGateY = spawnY + rand(420, 620);
+                spawnY += 90;                       // keep the area after a gate clear
+                continue;
+            }
+            if (spawnY >= nextCliffY) {
+                // a rocky ledge across part of the slope: ski off it for big air
+                const width = rand(150, 260);
+                const x1 = rand(0, W - width);
+                const x2 = x1 + width;
+                const cy = spawnY;
+                // clear anything sitting right on the ledge
+                objects = objects.filter(o => o.type === "gate" ||
+                    !(o.y > cy - 50 && o.y < cy + 10 && o.x > x1 - 20 && o.x < x2 + 20));
+                objects.push({ type: "cliff", x: (x1 + x2) / 2, x1, x2, y: cy, done: false, seed: Math.random() * 1000 });
+                nextCliffY = spawnY + rand(1300, 2100);
+                spawnY += 120;                      // clear landing zone below the cliff
+                continue;
+            }
+            const density = Math.min(3, 1 + player.wy / 4000);
+            const count = Math.random() < density - Math.floor(density) ? Math.ceil(density) : Math.floor(density);
+            for (let i = 0; i < count; i++) {
+                const r = Math.random();
+                const x = rand(15, W - 15);
+                const y = spawnY + rand(-20, 20);
+                if (r < 0.62) objects.push({ type: "tree", x, y, s: rand(0.85, 1.25), v: Math.floor(rand(0, treeSprites.length)) });
+                else if (r < 0.80) objects.push({ type: "rock", x, y, v: Math.floor(rand(0, rockSprites.length)) });
+                else if (r < 0.92) objects.push({ type: "ramp", x, y });
+                else if (r < 0.96) objects.push({ type: "cocoa", x, y });
+                else objects.push({ type: "mogul", x, y });
+            }
+            spawnY += rand(70, 120);
+        }
+        // forget objects far behind the avalanche
+        objects = objects.filter(o => o.y > Math.min(player.wy, avalanche.wy) - 300);
+    }
+
+    // ---------- Effects ----------
+    function spray(x, y, n, color, power) {
+        const pw = power || 1;
+        for (let i = 0; i < n; i++) {
+            particles.push({
+                x, y, vx: rand(-2, 2) * pw, vy: rand(-2.5, 0.5) * pw,
+                life: rand(22, 44), max: 44, color: color || "255, 255, 255", r: rand(1.5, 3.8)
+            });
+        }
+    }
+
+    function popup(text, x, y, color) {
+        // stack above any message that is still fresh nearby, so they never overlap
+        while (popups.some(q => q.life > 25 && Math.abs(q.x - x) < 140 && Math.abs(q.y - y) < 20)) y -= 22;
+        popups.push({ text, x, y, life: 60, color: color || "#14213d" });
+    }
+
+    function breakTrack() {
+        if (tracks.length && tracks[tracks.length - 1] !== null) tracks.push(null);
+    }
+
+    // ---------- Jumps and backflips ----------
+    function launch(frames, height) {
+        const p = player;
+        p.air = frames;
+        p.airMax = frames;
+        p.airHeight = height;
+        p.flip = 0;
+        p.flipsThisAir = 0;
+        breakTrack();
+        if (p.hints < 3) {
+            p.hints++;
+            popup(touchDevice() ? "Tap FLIP!" : "SPACE to backflip!", p.x, PLAYER_SCREEN_Y - 55, "#e76f51");
+        }
+    }
+
+    function tryFlip() {
+        const p = player;
+        if (state === "play" && p.air > 0 && p.flip === 0 && p.crash <= 0) p.flip = 1;
+    }
+
+    function finishFlip() {
+        const p = player;
+        p.flip = 0;
+        p.flipsThisAir++;
+        const n = p.flipsThisAir;
+        const pts = 300 * n;
+        bonus += pts;
+        const name = n === 1 ? "BACKFLIP" : n === 2 ? "DOUBLE BACKFLIP" : `${n}x BACKFLIP`;
+        popup(`${name} +${pts}`, p.x, PLAYER_SCREEN_Y - 50, "#e76f51");
+        spray(p.x, PLAYER_SCREEN_Y - 10, 10, "244, 162, 97");
+    }
+
+    function land() {
+        const p = player;
+        if (p.flip > 0) {
+            const progress = p.flip / FLIP_TIME;
+            if (progress >= 0.8) finishFlip();               // close enough: stomped it
+            else if (progress > 0.15) {                     // landed mid-rotation
+                p.flip = 0;
+                crash("Landed on your head!");
+                return;
+            }
+            p.flip = 0;
+        }
+        spray(p.x, PLAYER_SCREEN_Y + 10, p.airHeight > 30 ? 26 : 12, null, p.airHeight > 30 ? 1.6 : 1.1);
+        if (p.airHeight > 30) shake = 6;
+    }
+
+    function touchDevice() { return matchMedia("(hover: none)").matches; }
+
+    // ---------- Update ----------
+    function update() {
+        time++;
+        const p = player;
+        const distance = p.wy / 10;
+
+        // Steering (with key repeat while held) picks a target carving angle
+        p.steerCooldown = (p.steerCooldown || 0) - 1;
+        const left = keys.ArrowLeft || keys.a || keys.A;
+        const right = keys.ArrowRight || keys.d || keys.D;
+        if (p.crash <= 0 && p.steerCooldown <= 0 && (left || right)) {
+            if (left && p.dir > 0) p.dir--;
+            if (right && p.dir < ANGLES.length - 1) p.dir++;
+            p.steerCooldown = 9;
+        }
+
+        // The skier eases into the new angle like a real carved turn
+        const targetAngle = ANGLES[p.dir];
+        const turning = targetAngle - p.angle;
+        p.angle += turning * (p.air > 0 ? 0.04 : 0.14);
+        if (p.air <= 0 && p.crash <= 0 && Math.abs(turning) > 0.12 && p.speed > 2) {
+            // snow spray off the downhill edge of the skis while carving
+            const side = turning > 0 ? -1 : 1;
+            spray(p.x + side * 8, PLAYER_SCREEN_Y + 12, 2, null, 0.9);
+        }
+
+        const tuck = keys.ArrowDown || keys.s || keys.S || keys.touchTuck;
+        const brake = keys.ArrowUp || keys.w || keys.W;
+
+        // Speed: faster the longer you survive, fastest pointing downhill
+        let target = Math.min(5.2 + distance / 250, 10);
+        target *= 1 - Math.abs(p.angle) * 0.35;
+        if (tuck) target *= 1.3;
+        if (brake) target *= 0.35;
+        if (p.crash > 0) { target = 0; p.crash--; }
+        p.speed += (target - p.speed) * 0.05;
+
+        p.x += Math.sin(p.angle) * p.speed;
+        p.wy += Math.cos(p.angle) * p.speed;
+        if (p.x < 12) { p.x = 12; }
+        if (p.x > W - 12) { p.x = W - 12; }
+
+        // ski tracks left in the snow
+        if (p.air <= 0 && p.crash <= 0 && p.speed > 0.4) {
+            tracks.push({ x: p.x, wy: p.wy, a: p.angle });
+        } else {
+            breakTrack();
+        }
+        if (tracks.length > MAX_TRACK) tracks.splice(0, tracks.length - MAX_TRACK);
+
+        if (p.flip > 0) {
+            p.flip++;
+            if (p.flip > FLIP_TIME) finishFlip();
+        }
+        if (p.air > 0) {
+            p.air--;
+            if (p.air === 0) land();
+        }
+        if (p.inv > 0) p.inv--;
+        if (brake && p.speed > 2 && time % 2 === 0) spray(p.x, PLAYER_SCREEN_Y + 12, 3);
+
+        // The avalanche speeds up over time and never stops
+        const avSpeed = Math.min(3.9 + distance / 320, 8.6);
+        avalanche.wy += avSpeed;
+        if (avalanche.wy < p.wy - 520) avalanche.wy = p.wy - 520; // never too far behind
+
+        fillWorld();
+        collide();
+        score = Math.floor(p.wy / 10) + bonus;
+
+        if (state === "play" && avalanche.wy >= p.wy - 6) {
+            gameOver("The avalanche caught you!");
+        }
+
+        particles.forEach(q => { q.x += q.vx; q.y += q.vy; q.vy += 0.12; q.vx *= 0.97; q.life--; });
+        particles = particles.filter(q => q.life > 0);
+        popups.forEach(q => { q.y -= 0.8; q.life--; });
+        popups = popups.filter(q => q.life > 0);
+        if (shake > 0) shake--;
+    }
+
+    function collide() {
+        const p = player;
+        const prevY = p.wy - Math.cos(p.angle) * p.speed;
+
+        for (const o of objects) {
+            const dx = p.x - o.x, dy = p.wy - o.y;
+
+            if (o.type === "gate" && !o.done && prevY < o.y && p.wy >= o.y) {
+                o.done = true;
+                const sy = PLAYER_SCREEN_Y - 20;
+                if (p.x > o.x && p.x < o.x2) {
+                    streak++;
+                    const pts = 100 * streak;
+                    bonus += pts;
+                    popup(streak > 1 ? `+${pts}  x${streak}` : `+${pts}`, p.x, sy, "#1f5fbf");
+                    spray(p.x, PLAYER_SCREEN_Y, 12, "168, 218, 220");
+                } else {
+                    if (streak > 1) popup("Streak lost", p.x, sy, "#c1121f");
+                    else popup("Missed gate", p.x, sy, "#c1121f");
+                    streak = 0;
+                }
+                continue;
+            }
+
+            if (o.type === "cliff" && !o.done && prevY < o.y && p.wy >= o.y && p.x > o.x1 && p.x < o.x2) {
+                o.done = true;
+                if (p.air > 0) continue;                  // already flying: sail right over it
+                if (p.speed < 3 && p.inv <= 0) {
+                    crash("Too slow off the cliff!");
+                } else {
+                    launch(95, 46);                       // big air: room for a double backflip
+                    bonus += 150;
+                    popup("CLIFF DROP! +150", p.x, PLAYER_SCREEN_Y - 30, "#2a7d43");
+                }
+                continue;
+            }
+
+            if (p.air > 0 || o.used) continue;
+
+            if (o.type === "ramp" && Math.abs(dx) < 26 && Math.abs(dy) < 10 && p.crash <= 0) {
+                o.used = true;
+                bonus += 50;
+                popup("AIR! +50", p.x, PLAYER_SCREEN_Y - 30, "#2a7d43");
+                launch(55, 24);
+                continue;
+            }
+            if (o.type === "cocoa" && Math.abs(dx) < 18 && Math.abs(dy) < 16) {
+                o.used = true;
+                if (lives < MAX_LIVES) { lives++; popup("+1 life", p.x, PLAYER_SCREEN_Y - 30, "#7f4f24"); }
+                else { bonus += 150; popup("Cocoa +150", p.x, PLAYER_SCREEN_Y - 30, "#7f4f24"); }
+                continue;
+            }
+            if (o.type === "mogul" && Math.abs(dx) < 22 && Math.abs(dy) < 8) {
+                p.speed *= 0.93;                      // bumps slow you down
+                if (time % 3 === 0) spray(p.x, PLAYER_SCREEN_Y + 10, 1);
+                continue;
+            }
+            if (p.inv > 0 || p.crash > 0) continue;
+
+            const hitTree = o.type === "tree" && Math.abs(dx) < 11 * o.s && dy > -6 && dy < 10;
+            const hitRock = o.type === "rock" && Math.abs(dx) < 15 && Math.abs(dy) < 8;
+            if (hitTree || hitRock) crash(o.type === "tree" ? "You hit a tree!" : "You hit a rock!");
+        }
+    }
+
+    function crash(reason) {
+        const p = player;
+        lives--;
+        streak = 0;
+        score = Math.floor(p.wy / 10) + bonus;
+        shake = 14;
+        spray(p.x, PLAYER_SCREEN_Y, 30, null, 1.4);
+        popup(reason, W / 2, PLAYER_SCREEN_Y - 40, "#c1121f");
+        breakTrack();
+        if (lives <= 0) { gameOver(reason); return; }
+        p.crash = 50;
+        p.inv = 140;
+        p.speed = 0;
+        p.dir = 2;
+        p.angle = 0;
+    }
+
+    function gameOver(reason) {
+        state = "over";
+        overReason = reason;
+        if (score > best) {
+            best = score;
+            newBest = true;
+            localStorage.setItem("avalancheRunBest", String(best));
+        }
+    }
+
+    // ---------- Drawing ----------
+    const camY = () => player.wy - PLAYER_SCREEN_Y;
+
+    function draw() {
+        ctx.save();
+        if (shake > 0) ctx.translate(rand(-shake, shake) / 3, rand(-shake, shake) / 3);
+        const cy = camY();
+
+        drawSnow(cy);
+        drawTracks(cy);
+
+        const visible = objects.filter(o => o.y - cy > -60 && o.y - cy < H + 110);
+
+        // shadows first so nothing is ever covered by a shadow
+        visible.forEach(o => drawShadow(o, o.y - cy));
+
+        // flat things, then upright things sorted by depth
+        const flat = o => o.type === "ramp" || o.type === "mogul" || o.type === "cliff";
+        visible.filter(flat).forEach(o => drawObject(o, o.y - cy));
+        const upright = visible.filter(o => !flat(o));
+        let playerDrawn = false;
+        upright.sort((a, b) => a.y - b.y).forEach(o => {
+            if (!playerDrawn && o.y > player.wy) { drawPlayer(); playerDrawn = true; }
+            drawObject(o, o.y - cy);
+        });
+        if (!playerDrawn) drawPlayer();
+
+        // powder particles
+        particles.forEach(q => {
+            const a = Math.max(q.life / q.max, 0);
+            ctx.fillStyle = `rgba(${q.color}, ${a * 0.9})`;
+            ctx.beginPath(); ctx.arc(q.x, q.y, q.r * (1.4 - a * 0.4), 0, Math.PI * 2); ctx.fill();
+        });
+
+        drawAvalanche(cy);
+
+        // falling snow
+        flakes.forEach(f => {
+            f.y += f.s; f.x += Math.sin((f.y + f.r * 50) / 40) * 0.3;
+            if (f.y > H) { f.y = -6; f.x = Math.random() * W; }
+            ctx.fillStyle = f.r > 2.4 ? "rgba(255, 255, 255, 0.55)" : "rgba(255, 255, 255, 0.9)";
+            ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill();
+        });
+
+        // soft vignette, like a camera lens on a bright day
+        const vg = ctx.createRadialGradient(W / 2, H * 0.42, H * 0.3, W / 2, H * 0.45, H * 0.78);
+        vg.addColorStop(0, "rgba(20, 40, 70, 0)");
+        vg.addColorStop(1, "rgba(20, 40, 70, 0.22)");
+        ctx.fillStyle = vg;
+        ctx.fillRect(-10, -10, W + 20, H + 20);
+
+        // popups
+        ctx.textAlign = "center";
+        ctx.font = "bold 18px Trebuchet MS, Arial, sans-serif";
+        popups.forEach(q => {
+            ctx.globalAlpha = Math.min(q.life / 30, 1);
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+            ctx.strokeText(q.text, q.x, q.y);
+            ctx.fillStyle = q.color;
+            ctx.fillText(q.text, q.x, q.y);
+        });
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+        drawHud();
+        if (state !== "play") drawOverlay();
+    }
+
+    function drawSnow(cy) {
+        const off = ((cy % 256) + 256) % 256;
+        for (let y = -off; y < H; y += 256) {
+            for (let x = 0; x < W; x += 256) ctx.drawImage(snowTile, x, y, 256, 256);
+        }
+        // faint corduroy from the groomers, scrolling with the slope
+        ctx.strokeStyle = "rgba(160, 185, 210, 0.13)";
+        ctx.lineWidth = 1;
+        const c = ((cy % 7) + 7) % 7;
+        for (let y = -c; y < H; y += 7) {
+            ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+        }
+        // the slope falls away at the edges
+        const side = ctx.createLinearGradient(0, 0, W, 0);
+        side.addColorStop(0, "rgba(110, 140, 175, 0.16)");
+        side.addColorStop(0.18, "rgba(110, 140, 175, 0)");
+        side.addColorStop(0.82, "rgba(110, 140, 175, 0)");
+        side.addColorStop(1, "rgba(110, 140, 175, 0.2)");
+        ctx.fillStyle = side;
+        ctx.fillRect(0, 0, W, H);
+    }
+
+    function drawTracks(cy) {
+        // two carved lines, one under each ski
+        for (const offset of [-4.5, 4.5]) {
+            for (const [color, width] of [["rgba(140, 165, 192, 0.45)", 2.4], ["rgba(255, 255, 255, 0.6)", 0.9]]) {
+                ctx.strokeStyle = color;
+                ctx.lineWidth = width;
+                ctx.lineCap = "round";
+                ctx.beginPath();
+                let drawing = false;
+                for (const t of tracks) {
+                    if (t === null) { drawing = false; continue; }
+                    const px = t.x + Math.cos(t.a) * offset + (width < 1 ? -0.8 : 0);
+                    const py = t.wy - cy - Math.sin(t.a) * offset + 4;
+                    if (!drawing) { ctx.moveTo(px, py); drawing = true; } else ctx.lineTo(px, py);
+                }
+                ctx.stroke();
+            }
+        }
+    }
+
+    // Sun is up and to the left, so shadows fall down and to the right
+    function drawShadow(o, sy) {
+        ctx.fillStyle = "rgba(60, 90, 130, 0.2)";
+        if (o.type === "tree") {
+            ctx.save();
+            ctx.translate(o.x + 14 * o.s, sy + 3);
+            ctx.rotate(0.45);
+            ctx.beginPath(); ctx.ellipse(0, 0, 28 * o.s, 7 * o.s, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+        } else if (o.type === "rock") {
+            ctx.beginPath(); ctx.ellipse(o.x + 7, sy + 6, 19, 7, 0.3, 0, Math.PI * 2); ctx.fill();
+        } else if (o.type === "gate") {
+            ctx.strokeStyle = "rgba(60, 90, 130, 0.22)"; ctx.lineWidth = 2;
+            for (const fx of [o.x, o.x2]) {
+                ctx.beginPath(); ctx.moveTo(fx, sy); ctx.lineTo(fx + 16, sy + 9); ctx.stroke();
+            }
+        } else if (o.type === "cocoa" && !o.used) {
+            ctx.beginPath(); ctx.ellipse(o.x + 5, sy + 5, 11, 4, 0.3, 0, Math.PI * 2); ctx.fill();
+        }
+    }
+
+    function drawObject(o, sy) {
+        switch (o.type) {
+            case "tree": {
+                const s = o.s;
+                ctx.drawImage(treeSprites[o.v], o.x - 32 * s, sy - 94 * s, 64 * s, 100 * s);
+                break;
+            }
+            case "rock":
+                ctx.drawImage(rockSprites[o.v], o.x - 24, sy - 22, 48, 34);
+                break;
+            case "ramp": {
+                // snow kicker: built up from the uphill side to a sharp lip
+                const a = o.used ? 0.55 : 1;
+                ctx.globalAlpha = a;
+                ctx.fillStyle = "rgba(70, 100, 140, 0.28)";              // drop-off shadow past the lip
+                ctx.beginPath(); ctx.ellipse(o.x + 4, sy + 15, 26, 6, 0, 0, Math.PI * 2); ctx.fill();
+                const kg = ctx.createLinearGradient(0, sy - 14, 0, sy + 8);
+                kg.addColorStop(0, "#e4edf5");
+                kg.addColorStop(0.7, "#fbfdff");
+                kg.addColorStop(1, "#ffffff");
+                ctx.fillStyle = kg;
+                ctx.beginPath();
+                ctx.moveTo(o.x - 30, sy - 14);
+                ctx.quadraticCurveTo(o.x, sy - 18, o.x + 30, sy - 14);
+                ctx.lineTo(o.x + 24, sy + 8);
+                ctx.lineTo(o.x - 24, sy + 8);
+                ctx.closePath(); ctx.fill();
+                const sideShade = ctx.createLinearGradient(o.x - 30, 0, o.x + 30, 0);
+                sideShade.addColorStop(0, "rgba(150, 175, 205, 0)");
+                sideShade.addColorStop(1, "rgba(150, 175, 205, 0.35)");
+                ctx.fillStyle = sideShade;
+                ctx.fill();
+                ctx.strokeStyle = "rgba(170, 195, 220, 0.9)"; ctx.lineWidth = 1.5;   // the lip
+                ctx.beginPath(); ctx.moveTo(o.x - 24, sy + 8); ctx.lineTo(o.x + 24, sy + 8); ctx.stroke();
+                ctx.fillStyle = "#f08a24";                                          // marker stakes
+                ctx.fillRect(o.x - 27, sy - 2, 3, 12);
+                ctx.fillRect(o.x + 24, sy - 2, 3, 12);
+                ctx.globalAlpha = 1;
+                break;
+            }
+            case "cliff": {
+                const w = o.x2 - o.x1;
+                const R = mulberry32(Math.floor(o.seed));
+                // shadow of the drop below the edge
+                const sh = ctx.createLinearGradient(0, sy, 0, sy + 40);
+                sh.addColorStop(0, "rgba(30, 50, 80, 0.5)");
+                sh.addColorStop(1, "rgba(30, 50, 80, 0)");
+                ctx.fillStyle = sh;
+                ctx.fillRect(o.x1, sy + 4, w, 40);
+                // exposed granite face
+                const rg = ctx.createLinearGradient(0, sy - 8, 0, sy + 14);
+                rg.addColorStop(0, "#8e98a3");
+                rg.addColorStop(0.5, "#5c6672");
+                rg.addColorStop(1, "#353d47");
+                ctx.fillStyle = rg;
+                ctx.beginPath();
+                ctx.moveTo(o.x1, sy + 14);
+                for (let x = o.x1; x <= o.x2; x += 8) ctx.lineTo(x, sy - 5 - R() * 5);
+                ctx.lineTo(o.x2, sy + 14);
+                for (let x = o.x2; x >= o.x1; x -= 12) ctx.lineTo(x, sy + 10 + R() * 5);
+                ctx.closePath(); ctx.fill();
+                ctx.strokeStyle = "rgba(30, 35, 42, 0.5)"; ctx.lineWidth = 1;     // cracks
+                for (let x = o.x1 + 10; x < o.x2 - 6; x += 18 + R() * 10) {
+                    ctx.beginPath(); ctx.moveTo(x, sy - 2); ctx.lineTo(x + R() * 6 - 3, sy + 11); ctx.stroke();
+                }
+                // corniced snow lip along the top
+                const sg = ctx.createLinearGradient(0, sy - 14, 0, sy - 2);
+                sg.addColorStop(0, "#ffffff");
+                sg.addColorStop(1, "#d5e2ee");
+                ctx.fillStyle = sg;
+                ctx.beginPath();
+                ctx.moveTo(o.x1 - 2, sy - 3);
+                for (let x = o.x1; x <= o.x2; x += 9) ctx.lineTo(x, sy - 9 - R() * 4);
+                ctx.lineTo(o.x2 + 2, sy - 3);
+                for (let x = o.x2; x >= o.x1; x -= 14) ctx.lineTo(x, sy - 3 + R() * 3);
+                ctx.closePath(); ctx.fill();
+                // orange boundary poles so you can see it coming
+                for (const px of [o.x1, o.x2]) {
+                    ctx.fillStyle = "#f08a24";
+                    ctx.fillRect(px - 2, sy - 32, 4, 28);
+                    ctx.fillStyle = "#1d1d1d";
+                    ctx.fillRect(px - 2, sy - 32, 4, 5);
+                }
+                if (!o.done) {
+                    ctx.font = "bold 11px Trebuchet MS, Arial, sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+                    ctx.strokeText("CLIFF", o.x, sy - 18);
+                    ctx.fillStyle = "#14213d";
+                    ctx.fillText("CLIFF", o.x, sy - 18);
+                }
+                break;
+            }
+            case "mogul": {
+                ctx.fillStyle = "rgba(90, 120, 160, 0.22)";
+                ctx.beginPath(); ctx.ellipse(o.x + 5, sy + 3, 23, 8, 0, 0, Math.PI * 2); ctx.fill();
+                const mg = ctx.createRadialGradient(o.x - 7, sy - 4, 2, o.x, sy, 24);
+                mg.addColorStop(0, "#ffffff");
+                mg.addColorStop(1, "#d3e1ee");
+                ctx.fillStyle = mg;
+                ctx.beginPath(); ctx.ellipse(o.x, sy, 23, 8.5, 0, 0, Math.PI * 2); ctx.fill();
+                break;
+            }
+            case "cocoa": {
+                if (o.used) break;
+                const bob = Math.sin(time / 10 + o.x) * 1.5;
+                const y = sy + bob;
+                const cg = ctx.createLinearGradient(o.x - 9, 0, o.x + 9, 0);
+                cg.addColorStop(0, "#ffffff"); cg.addColorStop(1, "#d6dde5");
+                ctx.fillStyle = cg;
+                ctx.fillRect(o.x - 9, y - 12, 18, 16);
+                ctx.fillStyle = "#c1121f";
+                ctx.fillRect(o.x - 9, y - 5, 18, 4);
+                ctx.strokeStyle = "#d6dde5"; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.arc(o.x + 11, y - 4, 5, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+                ctx.fillStyle = "#6f4322"; ctx.fillRect(o.x - 8, y - 12, 16, 3);
+                ctx.strokeStyle = "rgba(150, 150, 150, 0.55)"; ctx.lineWidth = 2;
+                const t = time / 8;
+                ctx.beginPath(); ctx.moveTo(o.x - 3, y - 16);
+                ctx.quadraticCurveTo(o.x - 3 + Math.sin(t) * 4, y - 22, o.x - 3, y - 28); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(o.x + 3, y - 16);
+                ctx.quadraticCurveTo(o.x + 3 + Math.cos(t) * 4, y - 22, o.x + 3, y - 28); ctx.stroke();
+                break;
+            }
+            case "gate": {
+                const col = o.color ? ["#2f6fd6", "#1d4fa3"] : ["#e63939", "#a61b1b"];
+                ctx.globalAlpha = o.done ? 0.4 : 1;
+                ctx.strokeStyle = "rgba(31, 95, 191, 0.22)"; ctx.lineWidth = 2;
+                ctx.setLineDash([6, 6]);
+                ctx.beginPath(); ctx.moveTo(o.x, sy); ctx.lineTo(o.x2, sy); ctx.stroke();
+                ctx.setLineDash([]);
+                [o.x, o.x2].forEach((fx, i) => {
+                    const pg = ctx.createLinearGradient(fx - 2, 0, fx + 2, 0);       // shiny pole
+                    pg.addColorStop(0, "#f2f2f2"); pg.addColorStop(1, "#7a7a7a");
+                    ctx.fillStyle = pg;
+                    ctx.fillRect(fx - 1.8, sy - 36, 3.6, 36);
+                    const dir = i === 0 ? 1 : -1;                                     // panel flag
+                    const fg = ctx.createLinearGradient(fx, 0, fx + 20 * dir, 0);
+                    fg.addColorStop(0, col[0]); fg.addColorStop(1, col[1]);
+                    ctx.fillStyle = fg;
+                    const wave = Math.sin(time / 7 + fx) * 1.5;
+                    ctx.beginPath();
+                    ctx.moveTo(fx, sy - 35);
+                    ctx.quadraticCurveTo(fx + 10 * dir, sy - 34 + wave, fx + 20 * dir, sy - 33);
+                    ctx.lineTo(fx + 20 * dir, sy - 19);
+                    ctx.quadraticCurveTo(fx + 10 * dir, sy - 20 + wave, fx, sy - 21);
+                    ctx.closePath(); ctx.fill();
+                });
+                ctx.globalAlpha = 1;
+                break;
+            }
+        }
+    }
+
+    function drawPlayer() {
+        const p = player;
+        const x = p.x, y = PLAYER_SCREEN_Y;
+        const lift = p.air > 0 ? Math.sin((p.air / p.airMax) * Math.PI) * p.airHeight : 0;
+
+        // shadow on the snow (falls down-right, and shrinks as you rise)
+        ctx.fillStyle = `rgba(50, 80, 120, ${0.26 - lift / 300})`;
+        ctx.save();
+        ctx.translate(x + 6 + lift * 0.3, y + 12 + lift * 0.2);
+        ctx.rotate(-p.angle * 0.8 + 0.3);
+        ctx.beginPath(); ctx.ellipse(0, 0, 9 - lift / 10, 18 - lift / 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
+        if (p.inv > 0 && p.crash <= 0 && Math.floor(p.inv / 6) % 2 === 0) return; // blink after a crash
+
+        ctx.save();
+        ctx.translate(x, y - lift);
+        const scale = 1 + lift / 80;
+        ctx.scale(scale, scale);
+
+        if (p.crash > 0) { drawCrashed(); ctx.restore(); return; }
+
+        // Backflip: seen from above, the skier rolls head-over-heels,
+        // so squash vertically through the rotation and add a motion arc
+        if (p.flip > 0) {
+            const theta = (p.flip / FLIP_TIME) * Math.PI * 2;
+            ctx.strokeStyle = "rgba(231, 111, 81, 0.55)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, 24, -Math.PI / 2, -Math.PI / 2 + theta);
+            ctx.stroke();
+            ctx.scale(1, Math.cos(theta) || 0.05);
+        }
+
+        ctx.rotate(-p.angle * 0.8);
+        drawSkier();
+        ctx.restore();
+    }
+
+    // A skier seen from above and behind, skis pointing downhill (+y)
+    function drawSkier() {
+        const tuck = keys.ArrowDown || keys.s || keys.S || keys.touchTuck;
+        const crouch = tuck ? 2 : 0;
+
+        // skis
+        for (const sx of [-5, 5]) {
+            ctx.fillStyle = "#16191d";
+            ctx.beginPath();
+            ctx.moveTo(sx - 2, -15);
+            ctx.lineTo(sx + 2, -15);
+            ctx.lineTo(sx + 2, 18);
+            ctx.quadraticCurveTo(sx, 25, sx - 2, 18);
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#e63946";
+            ctx.fillRect(sx - 0.7, -12, 1.4, 27);
+        }
+        // poles trailing uphill, with baskets
+        ctx.strokeStyle = "#9aa4ae"; ctx.lineWidth = 1.4;
+        for (const side of [-1, 1]) {
+            ctx.beginPath(); ctx.moveTo(side * 11, -4 + crouch); ctx.lineTo(side * 15, -21); ctx.stroke();
+            ctx.strokeStyle = "#3a3f45";
+            ctx.beginPath(); ctx.arc(side * 15, -21, 1.8, 0, Math.PI * 2); ctx.stroke();
+            ctx.strokeStyle = "#9aa4ae";
+        }
+        // boots
+        ctx.fillStyle = "#2b2f3a";
+        ctx.fillRect(-7.5, 1, 5, 7);
+        ctx.fillRect(2.5, 1, 5, 7);
+        // pants
+        const pg = ctx.createLinearGradient(-7, 0, 7, 0);
+        pg.addColorStop(0, "#2c4a7a"); pg.addColorStop(1, "#14213d");
+        ctx.fillStyle = pg;
+        ctx.beginPath();
+        ctx.moveTo(-8, 3); ctx.lineTo(8, 3); ctx.lineTo(6, -5 + crouch); ctx.lineTo(-6, -5 + crouch);
+        ctx.closePath(); ctx.fill();
+        // arms
+        ctx.strokeStyle = "#0d4a8f"; ctx.lineWidth = 3.6; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(-6, -9 + crouch); ctx.lineTo(-11, -4 + crouch); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(6, -9 + crouch); ctx.lineTo(11, -4 + crouch); ctx.stroke();
+        ctx.fillStyle = "#1b1b1b";
+        ctx.beginPath(); ctx.arc(-11, -4 + crouch, 2.2, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(11, -4 + crouch, 2.2, 0, Math.PI * 2); ctx.fill();
+        // jacket
+        const jg = ctx.createLinearGradient(-8, -15, 8, -1);
+        jg.addColorStop(0, "#1f5fae"); jg.addColorStop(1, "#002e5d");
+        ctx.fillStyle = jg;
+        ctx.beginPath(); ctx.ellipse(0, -8 + crouch, 8, 7, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(255, 255, 255, 0.85)";                 // reflective stripe
+        ctx.fillRect(-7, -9 + crouch, 14, 1.4);
+        // helmet and goggles
+        const hg = ctx.createRadialGradient(-2, -18 + crouch, 1, 0, -15 + crouch, 6);
+        hg.addColorStop(0, "#4b5d80"); hg.addColorStop(1, "#0e1626");
+        ctx.fillStyle = hg;
+        ctx.beginPath(); ctx.arc(0, -15 + crouch * 1.5, 5.6, 0, Math.PI * 2); ctx.fill();
+        const gg = ctx.createLinearGradient(-5, 0, 5, 0);
+        gg.addColorStop(0, "#ffb347"); gg.addColorStop(1, "#ff5e3a");
+        ctx.fillStyle = gg;
+        ctx.fillRect(-4.6, -13 + crouch * 1.5, 9.2, 2.8);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.8)";
+        ctx.fillRect(-3.6, -12.6 + crouch * 1.5, 2.2, 0.9);
+    }
+
+    function drawCrashed() {
+        // tumbled into the snow, skis scattered
+        ctx.rotate(Math.PI / 2.4);
+        ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
+        ctx.beginPath(); ctx.ellipse(0, 2, 16, 9, 0, 0, Math.PI * 2); ctx.fill();   // sitzmark in the snow
+        ctx.strokeStyle = "#16191d"; ctx.lineWidth = 3.4; ctx.lineCap = "round";
+        ctx.beginPath(); ctx.moveTo(-18, -10); ctx.lineTo(14, 12); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-12, 14); ctx.lineTo(18, -8); ctx.stroke();
+        const jg = ctx.createLinearGradient(-7, -7, 7, 7);
+        jg.addColorStop(0, "#1f5fae"); jg.addColorStop(1, "#002e5d");
+        ctx.fillStyle = jg;
+        ctx.beginPath(); ctx.ellipse(0, 0, 8, 6.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#14213d";
+        ctx.beginPath(); ctx.arc(0, -11, 5.4, 0, Math.PI * 2); ctx.fill();
+    }
+
+    function drawAvalanche(cy) {
+        const sy = avalanche.wy - cy;
+        if (sy < -90) return;
+        const t = time / 12;
+
+        // the shadow the moving mass casts ahead of itself
+        const sg = ctx.createLinearGradient(0, sy - 10, 0, sy + 46);
+        sg.addColorStop(0, "rgba(80, 110, 150, 0.35)");
+        sg.addColorStop(1, "rgba(80, 110, 150, 0)");
+        ctx.fillStyle = sg;
+        ctx.fillRect(0, sy - 10, W, 56);
+
+        // main body of churning snow
+        const bg = ctx.createLinearGradient(0, sy - 220, 0, sy);
+        bg.addColorStop(0, "rgba(226, 235, 244, 1)");
+        bg.addColorStop(1, "rgba(248, 251, 254, 0.98)");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, -20, W, sy + 10);
+
+        // billowing powder cloud: a back row and a front row of puffs
+        for (const [row, count, base, spread] of [[-34, 12, 40, 12], [0, 16, 28, 9]]) {
+            for (let i = 0; i < count; i++) {
+                const px = (i + 0.5) * (W / count) + Math.sin(t + i * 1.7) * 9;
+                const r = base + Math.sin(t * 1.4 + i * 2.3) * spread;
+                const py = sy + row + Math.sin(t * 0.9 + i) * 6 - 4;
+                const rg = ctx.createRadialGradient(px - r * 0.3, py - r * 0.4, r * 0.1, px, py, r);
+                rg.addColorStop(0, "rgba(255, 255, 255, 1)");
+                rg.addColorStop(0.65, "rgba(236, 243, 249, 0.95)");
+                rg.addColorStop(1, "rgba(205, 220, 236, 0)");
+                ctx.fillStyle = rg;
+                ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+            }
+        }
+        // snow chunks thrown out ahead of the front
+        for (let i = 0; i < 26; i++) {
+            const px = (i * 41 + time * 2.3) % W;
+            const py = sy + 6 + ((i * 29 + time * 1.9) % 44);
+            ctx.fillStyle = `rgba(255, 255, 255, ${0.9 - ((i * 29 + time * 1.9) % 44) / 60})`;
+            ctx.beginPath(); ctx.arc(px, py, 1.4 + (i % 3) * 1.1, 0, Math.PI * 2); ctx.fill();
+        }
+    }
+
+    function drawHud() {
+        ctx.fillStyle = "rgba(20, 33, 61, 0.82)";
+        ctx.fillRect(0, H - 44, W, 44);
+        ctx.font = "bold 16px Trebuchet MS, Arial, sans-serif";
+        ctx.textAlign = "left";
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText(`Score ${score}`, 12, H - 16);
+        ctx.fillStyle = "#a8dadc";
+        if (streak > 1) ctx.fillText(`x${streak}`, 120, H - 16);
+
+        // lives as hearts
+        for (let i = 0; i < MAX_LIVES; i++) {
+            drawHeart(W - 24 - i * 24, H - 24, i < lives ? "#e63946" : "rgba(255,255,255,0.25)");
+        }
+
+        // avalanche danger meter
+        const gap = Math.max(0, player.wy - avalanche.wy);
+        const danger = 1 - Math.min(gap / 500, 1);
+        const mx = 170, mw = 190;
+        ctx.fillStyle = "rgba(255,255,255,0.2)";
+        ctx.fillRect(mx, H - 28, mw, 10);
+        ctx.fillStyle = danger > 0.7 ? "#e63946" : danger > 0.4 ? "#f4a261" : "#a8dadc";
+        ctx.fillRect(mx, H - 28, mw * danger, 10);
+        ctx.font = "11px Segoe UI, Arial, sans-serif";
+        ctx.fillStyle = "#ffffff";
+        ctx.fillText("AVALANCHE", mx, H - 32);
+    }
+
+    function drawHeart(x, y, color) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(x, y + 6);
+        ctx.bezierCurveTo(x - 10, y - 2, x - 6, y - 10, x, y - 5);
+        ctx.bezierCurveTo(x + 6, y - 10, x + 10, y - 2, x, y + 6);
+        ctx.fill();
+    }
+
+    function drawOverlay() {
+        ctx.fillStyle = "rgba(20, 33, 61, 0.78)";
+        ctx.fillRect(0, 0, W, H);
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffffff";
+        const touch = touchDevice();
+        const go = touch ? "Tap to start" : "Press SPACE to start";
+        if (state === "menu") {
+            ctx.font = "bold 40px Trebuchet MS, Arial, sans-serif";
+            ctx.fillText("AVALANCHE RUN", W / 2, 230);
+            ctx.font = "17px Segoe UI, Arial, sans-serif";
+            ctx.fillStyle = "#a8dadc";
+            ctx.fillText("The mountain is letting go. Ski for your life.", W / 2, 270);
+            ctx.font = "15px Segoe UI, Arial, sans-serif";
+            ctx.fillStyle = "#f4a261";
+            ctx.fillText(touch ? "In the air: tap FLIP to backflip" : "In the air: SPACE to backflip", W / 2, 300);
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 20px Trebuchet MS, Arial, sans-serif";
+            ctx.fillText(go, W / 2, 340);
+            if (best > 0) {
+                ctx.font = "16px Segoe UI, Arial, sans-serif";
+                ctx.fillText(`Best: ${best}`, W / 2, 380);
+            }
+        } else if (state === "paused") {
+            ctx.font = "bold 36px Trebuchet MS, Arial, sans-serif";
+            ctx.fillText("PAUSED", W / 2, 300);
+            ctx.font = "17px Segoe UI, Arial, sans-serif";
+            ctx.fillText(touch ? "Tap to resume" : "Press P to resume", W / 2, 340);
+        } else if (state === "over") {
+            ctx.font = "bold 38px Trebuchet MS, Arial, sans-serif";
+            ctx.fillText("WIPEOUT", W / 2, 210);
+            ctx.font = "18px Segoe UI, Arial, sans-serif";
+            ctx.fillStyle = "#a8dadc";
+            ctx.fillText(overReason, W / 2, 248);
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 28px Trebuchet MS, Arial, sans-serif";
+            ctx.fillText(`Score ${score}`, W / 2, 310);
+            ctx.font = "17px Segoe UI, Arial, sans-serif";
+            ctx.fillText(`Distance ${Math.floor(player.wy / 10)} m  ·  Best ${best}`, W / 2, 345);
+            if (newBest) {
+                ctx.fillStyle = "#f4a261";
+                ctx.font = "bold 18px Trebuchet MS, Arial, sans-serif";
+                ctx.fillText("New personal best!", W / 2, 380);
+            }
+            ctx.fillStyle = "#ffffff";
+            ctx.font = "bold 20px Trebuchet MS, Arial, sans-serif";
+            ctx.fillText(touch ? "Tap to ski again" : "Press SPACE to ski again", W / 2, 440);
+        }
+    }
+
+    // ---------- Input ----------
+    function startOrResume() {
+        if (state === "menu" || state === "over") { reset(); state = "play"; }
+        else if (state === "paused") state = "play";
+    }
+
+    window.addEventListener("keydown", e => {
+        if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(e.key)) e.preventDefault();
+        if (e.key === " " || e.key === "Enter") {
+            if (state !== "play") startOrResume();
+            else if (!e.repeat) tryFlip();
+            return;
+        }
+        if ((e.key === "f" || e.key === "F") && !e.repeat) { tryFlip(); return; }
+        if (e.key === "p" || e.key === "P") {
+            if (state === "play") state = "paused"; else if (state === "paused") state = "play";
+            return;
+        }
+        if (!keys[e.key] && state === "play" && player) player.steerCooldown = 0; // instant response on tap
+        keys[e.key] = true;
+    });
+    window.addEventListener("keyup", e => { keys[e.key] = false; });
+    window.addEventListener("blur", () => {
+        Object.keys(keys).forEach(k => keys[k] = false);
+        if (state === "play") state = "paused";
+    });
+
+    canvas.addEventListener("pointerdown", e => {
+        if (state !== "play") { startOrResume(); return; }
+        // tap left/right side of the slope to steer, middle to flip
+        const rect = canvas.getBoundingClientRect();
+        const side = (e.clientX - rect.left) / rect.width;
+        if (side < 0.4 && player.dir > 0) player.dir--;
+        else if (side > 0.6 && player.dir < ANGLES.length - 1) player.dir++;
+        else if (side >= 0.4 && side <= 0.6) tryFlip();
+    });
+
+    document.getElementById("btnFlip").addEventListener("pointerdown", e => {
+        e.preventDefault();
+        if (state !== "play") startOrResume(); else tryFlip();
+    });
+
+    function holdButton(id, key) {
+        const b = document.getElementById(id);
+        const on = e => { e.preventDefault(); if (state !== "play") { startOrResume(); return; } keys[key] = true; if (player) player.steerCooldown = 0; };
+        const off = e => { e.preventDefault(); keys[key] = false; };
+        b.addEventListener("pointerdown", on);
+        b.addEventListener("pointerup", off);
+        b.addEventListener("pointerleave", off);
+        b.addEventListener("pointercancel", off);
+    }
+    holdButton("btnLeft", "ArrowLeft");
+    holdButton("btnRight", "ArrowRight");
+    holdButton("btnTuck", "touchTuck");
+
+    // ---------- Main loop (fixed 60 updates per second) ----------
+    reset();
+    let last = performance.now(), acc = 0;
+    function frame(now) {
+        acc += Math.min(now - last, 100);
+        last = now;
+        while (acc >= 1000 / 60) {
+            if (state === "play") update();
+            acc -= 1000 / 60;
+        }
+        draw();
+        requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+})();
+</script>
+
+<div class="footer">
+    <p>
+        <a href="index.html">Résumé</a> &middot;
+        <a href="about.html">About</a> &middot;
+        <a href="fromscratch.html">Skiing</a> &middot;
+        <a href="skigame.html">Game</a>
+    </p>
+    <p>&copy; 2026 Hudson Harker</p>
+</div>
+</body>
+</html>

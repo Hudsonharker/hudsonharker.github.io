@@ -1,0 +1,310 @@
+/* Site theme for the Bootstrap pages (index.html, about.html).
+   Loaded after css/styles.css so it overrides the Clean Blog defaults
+   and matches the look of the skiing page and the game. */
+
+:root {
+    --navy-dark: #14213d;
+    --navy: #1d3557;
+    --navy-light: #3d5a80;
+    --ice: #eaf3fa;
+    --ice-line: #c9dbea;
+    --aqua: #a8dadc;
+    --blue: #1f5fbf;
+    --red: #e63946;
+    --muted: #5c6b7a;
+}
+
+body {
+    background-color: var(--ice);
+    color: var(--navy);
+    font-family: "Segoe UI", Helvetica, Arial, sans-serif;
+    line-height: 1.6;
+}
+
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
+    font-family: "Trebuchet MS", "Gill Sans", Arial, sans-serif;
+    font-weight: 700;
+    color: var(--navy-dark);
+}
+
+a { color: var(--blue); }
+a:hover, a:focus { color: var(--red); }
+
+/* ---------- Navigation: solid navy bar on every screen size ---------- */
+#mainNav,
+#mainNav.is-fixed,
+#mainNav.is-visible {
+    position: relative;
+    top: 0;
+    transform: none;
+    transition: none;
+    background-color: var(--navy-dark);
+    border-bottom: 0;
+    font-family: "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+#mainNav .navbar-brand,
+#mainNav.is-fixed .navbar-brand {
+    color: #ffffff;
+    font-family: "Trebuchet MS", Arial, sans-serif;
+    font-weight: 700;
+    font-size: 1.25rem;
+}
+
+#mainNav .navbar-nav > li.nav-item > a.nav-link,
+#mainNav.is-fixed .navbar-nav > li.nav-item > a {
+    color: #ffffff;
+    font-size: 0.95rem;
+    font-weight: 400;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+#mainNav .navbar-brand:hover,
+#mainNav .navbar-nav > li.nav-item > a.nav-link:hover,
+#mainNav .navbar-nav > li.nav-item > a.nav-link:focus,
+#mainNav.is-fixed .navbar-nav > li.nav-item > a:hover {
+    color: var(--aqua);
+}
+
+#mainNav .navbar-toggler {
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.4);
+}
+
+@media (min-width: 992px) {
+    #mainNav .navbar-nav > li.nav-item > a.nav-link {
+        padding-top: 0.9rem !important;
+        padding-bottom: 0.9rem !important;
+    }
+}
+
+/* ---------- Banner: navy gradient with the mountain illustration ---------- */
+header.masthead {
+    margin-bottom: 0;
+    padding: 2.5rem 0 0;
+    background: linear-gradient(var(--navy), var(--navy-light));
+}
+
+header.masthead:before {
+    display: none;
+}
+
+header.masthead .site-heading,
+header.masthead .page-heading {
+    padding: 0;
+}
+
+header.masthead .site-heading h1,
+header.masthead .page-heading h1 {
+    font-size: 3.5rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #ffffff;
+}
+
+header.masthead .subheading {
+    display: block;
+    margin: 0.5rem 0 1.5rem;
+    font-family: "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 1.2rem;
+    font-weight: 400;
+    font-style: italic;
+    color: var(--aqua);
+}
+
+.banner-image {
+    display: block;
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+    border-radius: 12px 12px 0 0;
+}
+
+/* ---------- Content blocks: white cards like the skiing page ---------- */
+.page-content {
+    padding-top: 1.5rem;
+    padding-bottom: 1rem;
+}
+
+.content-card {
+    margin-bottom: 1.5rem;
+    padding: 1.5rem 2rem;
+    background-color: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(20, 33, 61, 0.08);
+}
+
+.content-card h2 {
+    margin-top: 0;
+    padding-bottom: 0.4rem;
+    border-bottom: 3px solid var(--aqua);
+    font-size: 1.6rem;
+}
+
+.content-card p:last-child,
+.content-card ul:last-child {
+    margin-bottom: 0;
+}
+
+.content-card .card {
+    background-color: var(--ice);
+    border: 1px solid var(--ice-line);
+    border-radius: 10px;
+}
+
+/* Buttons: same red pill as the skiing page */
+.btn-primary {
+    padding: 0.6rem 1.3rem;
+    border: 0;
+    border-radius: 999px;
+    background-color: var(--red);
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.85rem;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background-color: var(--navy-dark);
+    color: #ffffff;
+}
+
+/* ---------- Footer ---------- */
+footer.border-top {
+    margin-top: 1rem;
+    padding: 1.5rem 0;
+    border-top: 0 !important;
+    background-color: var(--navy-dark);
+}
+
+footer .footer-links {
+    margin-bottom: 0.3rem;
+    text-align: center;
+    color: var(--ice-line);
+}
+
+footer .footer-links a {
+    color: #ffffff;
+}
+
+footer .footer-links a:hover {
+    color: var(--aqua);
+}
+
+footer .text-muted {
+    color: var(--ice-line) !important;
+    font-style: normal !important;
+}
+
+@media (max-width: 600px) {
+    header.masthead .site-heading h1,
+    header.masthead .page-heading h1 {
+        font-size: 2.4rem;
+    }
+
+    .content-card {
+        padding: 1.25rem;
+    }
+}
+
+/* ---------- Match the skiing page's sizing exactly ---------- */
+body,
+p,
+li {
+    font-size: 1rem;
+}
+
+#mainNav {
+    padding: 0.75rem 0;
+}
+
+#mainNav .container-fluid {
+    padding-left: 1.5rem !important;
+    padding-right: 1.5rem !important;
+}
+
+#mainNav .navbar-brand {
+    padding: 0;
+    margin: 0;
+    line-height: 1.6;
+}
+
+@media (min-width: 992px) {
+    #mainNav .navbar-nav {
+        gap: 1.25rem;
+    }
+
+    #mainNav .navbar-nav > li.nav-item > a.nav-link {
+        padding: 0 !important;
+    }
+}
+
+.page-content {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 1.5rem 1rem 1rem;
+}
+
+.page-content > .row {
+    --bs-gutter-x: 0;
+}
+
+/* ---------- Photo banner (same as the skiing page) ---------- */
+header.masthead {
+    padding: 9rem 0 8rem;
+    background-color: var(--navy);
+    background-image:
+        linear-gradient(rgba(20, 33, 61, 0.45), rgba(20, 33, 61, 0.75)),
+        url("../assets/photos/corbets-couloir.jpg");
+    background-size: cover;
+    background-position: center 40%;
+}
+
+header.masthead h1 {
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+
+header.masthead .subheading {
+    margin-bottom: 0;
+    color: #e6f4f5;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+}
+
+footer .credits {
+    margin-top: 0.3rem;
+    font-size: 0.8rem;
+    color: #8fa3b8;
+}
+
+footer .credits a {
+    color: var(--ice-line);
+}
+
+@media (max-width: 600px) {
+    header.masthead {
+        padding: 5rem 0 4.5rem;
+    }
+}
+
+/* ---------- Résumé entries ---------- */
+.entry + .entry {
+    margin-top: 1rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--ice);
+}
+
+.entry h3 {
+    margin-bottom: 0.1rem;
+}
+
+.entry-meta {
+    margin-top: 0;
+    margin-bottom: 0.3rem;
+    color: var(--muted);
+    font-size: 0.95rem;
+}
+
+.entry ul {
+    margin-bottom: 0;
+}

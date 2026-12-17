@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skiing | Hudson Harker</title>
+    <link rel="stylesheet" href="css/fromscratch/styles.css">
+</head>
+<body id="top">
+
+    <!-- Site navigation: back to the professional pages -->
+    <div class="topbar">
+        <a class="brand" href="index.html">Hudson Harker</a>
+        <ul class="site-links">
+            <li><a href="index.html">Résumé</a></li>
+            <li><a href="about.html">About</a></li>
+            <li><a href="fromscratch.html">Skiing</a></li>
+            <li><a href="skigame.html">Game</a></li>
+        </ul>
+    </div>
+
+    <!-- Hero banner -->
+    <div class="hero">
+        <h1>Skiing</h1>
+        <p class="tagline">Cold air, fresh corduroy, and the first chair of the morning.</p>
+    </div>
+
+    <!-- On-page anchors: jump to each section -->
+    <div class="jump-menu">
+        <span>Jump to:</span>
+        <a href="#why">Why I ski</a>
+        <a href="#ski-day">A ski day</a>
+        <a href="#trails">Trail ratings</a>
+        <a href="#video">Video</a>
+        <a href="#resorts">Resort data</a>
+        <a href="#game">Game</a>
+    </div>
+
+    <div class="content">
+
+        <div class="section" id="why">
+            <h2>Why I Ski</h2>
+            <p>
+                Skiing is equal parts speed, balance, and problem-solving. Every run is a little
+                different: the snow changes through the day, the light shifts across the slope, and
+                you are constantly reading the terrain ahead to pick your line.
+            </p>
+            <figure class="photo">
+                <img src="assets/photos/powder-spray.jpg"
+                     alt="A skier in a red jacket carving through deep powder, throwing a cloud of snow beside snow-covered pine trees">
+                <figcaption>
+                    Powder day at Jackson Hole, Wyoming. Photo:
+                    <a href="https://commons.wikimedia.org/wiki/File:Slashin_(13229908703).jpg" target="_blank" rel="noopener">Zach Dischner</a>,
+                    <a href="https://creativecommons.org/licenses/by/2.0" target="_blank" rel="noopener">CC BY 2.0</a>
+                </figcaption>
+            </figure>
+            <p>
+                It is also one of the few sports where a whole day outside in the middle of winter
+                feels short. Lift rides are for catching your breath and taking in the view, and the
+                runs are for everything else.
+            </p>
+        </div>
+
+        <div class="section" id="ski-day">
+            <h2>Anatomy of a Good Ski Day</h2>
+            <ol class="steps">
+                <li>
+                    Check conditions the night before
+                    <ul>
+                        <li>Overnight snowfall totals</li>
+                        <li>Temperature and wind at the summit</li>
+                        <li>Which lifts are scheduled to open</li>
+                    </ul>
+                </li>
+                <li>
+                    Pack the gear
+                    <ul>
+                        <li>Skis, boots, and poles</li>
+                        <li>Helmet and goggles</li>
+                        <li>Base layer, mid layer, and shell</li>
+                        <li>Gloves, neck gaiter, and a spare pair of socks</li>
+                    </ul>
+                </li>
+                <li>
+                    Get there for first chair
+                    <ul>
+                        <li>Freshly groomed runs are fastest early</li>
+                        <li>Lift lines are shortest before 10 a.m.</li>
+                    </ul>
+                </li>
+                <li>Warm up on a couple of blue runs before anything steep</li>
+                <li>
+                    Finish strong
+                    <ul>
+                        <li>Know when the last chair loads</li>
+                        <li>Take the last run on something you know well</li>
+                    </ul>
+                </li>
+            </ol>
+        </div>
+
+        <div class="section" id="trails">
+            <h2>Reading the Trail Signs</h2>
+            <p>
+                In North America, every run is marked with a symbol that tells you how difficult it
+                is. Ratings are relative to the mountain you are on, so a blue square at one resort
+                can feel like a black diamond somewhere else.
+            </p>
+            <img class="trail-signs" src="assets/fromscratch/trail-signs.svg"
+                 alt="Trail rating signs: green circle for easiest, blue square for intermediate, black diamond for advanced, double black diamond for expert">
+            <div class="cards">
+                <div class="card green">
+                    <h3>Green Circle</h3>
+                    <p>Wide, gentle, and usually groomed. Where everyone learns.</p>
+                </div>
+                <div class="card blue">
+                    <h3>Blue Square</h3>
+                    <p>Steeper pitches and longer runs. Most of the mountain lives here.</p>
+                </div>
+                <div class="card black">
+                    <h3>Black Diamond</h3>
+                    <p>Steep, often ungroomed, and sometimes full of moguls or trees.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="section" id="video">
+            <h2>Learning to Ski Powder</h2>
+            <p>
+                Deep snow takes a different technique than groomed runs. This tutorial from
+                Stomp It Tutorials covers ten tips for staying afloat and in control.
+            </p>
+            <div class="video-frame">
+                <iframe src="https://www.youtube.com/embed/b2ixGC5uDCE"
+                        title="How to Ski Powder | 10 Tips (Stomp It Tutorials)"
+                        allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        referrerpolicy="strict-origin-when-cross-origin"
+                        allowfullscreen></iframe>
+            </div>
+        </div>
+
+        <div class="section" id="resorts">
+            <h2>Comparing Ski Resorts</h2>
+            <p>
+                This interactive Tableau dashboard by Jim Conway breaks down a resort's terrain:
+                acreage, vertical drop, lifts, runs, and the share of green, blue, and black terrain.
+                It opens on <strong>Jackson Hole Mountain Resort</strong> in Wyoming: 2,500 acres, 4,139 feet
+                of vertical, and half of the terrain rated black diamond.
+            </p>
+            <div class="tableau-frame">
+                <iframe src="https://public.tableau.com/views/SkiResortDashboard/Dashboard1?:embed=y&amp;:showVizHome=no&amp;:display_count=no&amp;Resort%20Name=Jackson%20Hole%5C%2C%20WY"
+                        title="Ski Resort Dashboard by Jim Conway on Tableau Public"
+                        allowfullscreen></iframe>
+            </div>
+            <p class="source">
+                Source:
+                <a href="https://public.tableau.com/app/profile/jim.conway/viz/SkiResortDashboard/Dashboard1"
+                   target="_blank" rel="noopener">Ski Resort Dashboard on Tableau Public</a>
+            </p>
+        </div>
+
+        <div class="section game-promo" id="game">
+            <h2>Play: Avalanche Run</h2>
+            <p>
+                Think you can outski an avalanche? Steer through the trees, huck cliffs, throw backflips, thread the slalom gates
+                for a score multiplier, and grab hot cocoa for extra lives. Built with AI as a
+                single-page web app.
+            </p>
+            <p><a class="play-button" href="skigame.html">Play Avalanche Run &rarr;</a></p>
+        </div>
+
+        <p class="back-to-top"><a href="#top">&uarr; Back to top</a></p>
+    </div>
+
+    <div class="footer">
+        <p>
+            <a href="index.html">Résumé</a> &middot;
+            <a href="about.html">About</a> &middot;
+            <a href="fromscratch.html">Skiing</a> &middot;
+            <a href="skigame.html">Game</a>
+        </p>
+        <p>&copy; 2026 Hudson Harker</p>
+        <p class="credits">
+            Banner: Corbet's Couloir, Jackson Hole, by
+            <a href="https://commons.wikimedia.org/wiki/File:Corbet%27s_Couloir_jackson_hole.jpg" target="_blank" rel="noopener">Enricokamasa</a>
+            (public domain)
+        </p>
+    </div>
+
+</body>
+</html>
